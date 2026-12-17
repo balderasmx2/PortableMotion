@@ -1,0 +1,15 @@
+const {chromium}=require('playwright-core'),assert=require('assert')
+;(async()=>{const b=await chromium.launch();try{const p=await b.newPage({viewport:{width:1360,height:900}});const errors=[];p.on('pageerror',e=>errors.push(String(e)));p.setDefaultTimeout(12000)
+for(const url of process.argv.slice(2)){
+await p.goto(url)
+if(url.startsWith('http')){await p.waitForSelector('#render');await p.click('#tools button');await p.click('#render');await p.waitForFunction(()=>document.querySelectorAll('#versions button').length===1)};await p.waitForFunction(()=>document.querySelector('#b').readyState>=2)
+await p.click('#play');await p.waitForFunction(()=>document.querySelector('#a').currentTime>.25)
+await p.click('#play');await p.click('#flag')
+await p.screenshot({path:'runs/ui-check.png'})
+console.log(await p.innerText('#status'))
+await p.setViewportSize({width:380,height:800})
+assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+await p.setViewportSize({width:1360,height:900})
+}
+assert.deepEqual(errors,[]);console.log('PASS')
+}finally{await b.close()}})()

@@ -1,0 +1,5 @@
+Portable Motion
+sync.py is from offline-frame-fixer (commit 9452b27).
+conform.py adapts the gradient signature from frame_fixer/structure.py.
+https://github.com/balderasmx2/offline-frame-fixer
+Licensed under Apache License 2.0. See LICENSE.

@@ -1,0 +1,44 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Portable Motion · Native review</title>
+<style>
+*{box-sizing:border-box}body{font:15px system-ui;background:#0c1014;color:#edf2fa;max-width:1650px;margin:auto;padding:18px 3%}nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}strong{color:#bcff78;font-size:20px}small,output{color:#abbccc;font:13px monospace}button,select{font:inherit;color:white;border:1px solid #35404b;background:#182129;border-radius:7px;padding:8px;cursor:pointer}button:hover,button.on{border-color:#bcff78;color:#bcff78}.push{margin-left:auto}#port{background:#050709;height:58vh;overflow:auto;border-radius:10px;position:relative}img{display:block;width:100%;height:100%;object-fit:contain}img.native{width:auto;height:auto;max-width:none}#frames button{font:13px monospace}#frames .ext{color:#ffbc6b}#frames .on{background:#bcff78;color:#102110}h1{font-size:24px;margin:10px 0}#frames button.seen:after{content:' •'}p{color:#c1ccdb}
+</style>
+<nav><strong>Ⅲ Portable Motion</strong><small> / NATIVE REVIEW</small><output class=push id=status></output></nav>
+<h1 id=head></h1>
+<nav id=tools><button>Previous frame</button><button>Source</button><button>Rebuilt</button><button>Next frame</button><button class=push id=zoom>100% pixels</button></nav>
+<div id=port><img id=pic alt="Selected review frame"></div>
+<nav><button id=prev>←</button><button id=next>→</button><select id=scope aria-label="Frame set"><option value=all>All repairs</option><option value=ext>Extended only</option></select><small id=label></small><button class=push id=mark>Mark inspected</button><button id=flag>Flag issue</button><button id=download>Export notes ↓</button></nav>
+<nav id=frames></nav>
+<p>Amber = extended cadence. Use A / B to flip source and rebuild, J / L for neighbors, arrows to step through repairs. At 100% scroll to pan. Dots indicate local notes. Export before closing. No clearance.</p>
+<script>
+const d=__DATA__, $=id=>document.getElementById(id),notes={},pic=$('pic'),port=$('port'),buttons=[...$('tools').children].slice(0,4)
+let i=d.extra[0]??d.ids[0],v=2
+const group=()=>$('scope').value==='all'?d.ids:d.extra
+const [n,b]=d.meta.fps.split('/').map(Number)
+function show(){
+ const j=i+[-1,0,0,1][v],src=(v===1?'source':'render')+'-'+j+'.png'
+ $('head').textContent='F'+i+'  /  '+(i*b/n).toFixed(3)+' s   ·   '+(d.extra.includes(i)?'Extended':'Standard')+'   ·   '+buttons[v].textContent+' F'+j
+ $('label').textContent=Object.keys(notes).length+' of '+d.ids.length+' inspected · '+(notes[i]||'Pending')
+ buttons.forEach((el,k)=>el.classList.toggle('on',k===v))
+ if(pic.getAttribute('src')!==src){$('status').textContent='Loading…';pic.src=src}
+ $('frames').replaceChildren()
+ for(const f of group()){
+  const el=document.createElement('button');el.textContent='F'+f
+  el.className=[d.extra.includes(f)?'ext':'',f===i?'on':'',notes[f]?'seen':''].join(' ')
+  el.onclick=()=>{i=f;v=2;show()};$('frames').append(el)
+ }
+}
+pic.onload=()=>$('status').textContent=pic.naturalWidth+' × '+pic.naturalHeight+' · '+d.case
+pic.onerror=()=>$('status').textContent='Frame missing'
+$('zoom').onclick=()=>{const native=pic.classList.toggle('native');$('zoom').textContent=native?'Fit':'100% pixels';if(native){port.scrollLeft=(pic.width-port.clientWidth)/2;port.scrollTop=(pic.height-port.clientHeight)/2}}
+buttons.forEach((e,k)=>e.onclick=()=>{v=k;show()})
+function move(step){const g=group();i=g[(g.indexOf(i)+step+g.length)%g.length];v=2;show()}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1)
+$('scope').disabled=!d.extra.length
+$('scope').onchange=()=>{i=group()[0];v=2;show()}
+$('mark').onclick=()=>{notes[i]='Inspected';show()}
+$('flag').onclick=()=>{const s=prompt('Describe the issue in F'+i);if(s!==null){notes[i]='Flag · '+s;show()}}
+$('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({case:d.case,render:d.render,notes,clearance:false},null,2)],{type:'application/json'}));a.download=d.case+'-notes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+document.onkeydown=e=>{if(e.target.tagName==='SELECT')return;const k=e.key.toLowerCase();if(['arrowleft','arrowright'].includes(k)){e.preventDefault();move(k==='arrowleft'?-1:1)}else if('jabl'.split('').includes(k))buttons['jabl'.indexOf(k)].click()}
+show()
+</script></html>
