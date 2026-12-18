@@ -12,6 +12,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   await p.waitForFunction(()=>document.querySelector('#b').readyState>=2)
   console.log(mode,await p.innerText('#status'))
  }
+ const prompt=await p.evaluate(()=>{const dt=new DataTransfer();document.querySelector('#compareTask').dispatchEvent(new DragEvent('dragstart',{dataTransfer:dt}));return dt.getData('text/plain')});assert.match(prompt,/render smooth rife compare/)
  await p.fill('#first','9');await p.fill('#last','17')
  await render('smooth',1)
  assert.match(await p.innerText('#status'),/3 rebuilt/)

@@ -105,3 +105,13 @@ Select a Smooth or Both version with at least one reconstructed frame. Click **N
 - Export notes before leaving. A human review is separate from the agent's recommendation. No automated check issues clearance.
 
 The logged synthetic frame IDs and the frame map determine the count. The source-pair SSIM and pHash values help find holds. Neither measures the quality of an interpolated frame. Keep the original, inspect the actual output and check sync before delivery.
+
+### Agent-led cadence comparison
+
+Open a fresh case, drag **Drag stutter check to Local** into Perplexity Portable Computer Local. Send the task with cloud models disabled. The agent can inspect the evidence and choose a single full-clip comparison command.
+
+    ./go CASE render smooth rife compare
+
+Use flow instead of rife for the CPU backend. One invocation can still require permission for the project interpreter, GPU or source. This action creates a standard MP4 and scans the decoded result. It checks video packet presentation times and durations, plus audio packet timestamps, durations and SHA-256 payload hashes, against the original. These checks preserve recorded timing but cannot establish whether the source itself was in sync.
+
+If a residual dip overlaps the extended cadence plan and packet checks pass, a second render starts from the original using the full extended plan. This can replace additional frames beyond the residuals. Both versions remain available. Compare **Standard** and **Extended** at the same playhead position. Select a frame number to inspect a residual or additional repair. The comparison event lists resolved and introduced dips. The agent should weigh any reduction against new issues and extra synthetic frames, then record one recommendation. An unavailable packet check, a failed render or visual uncertainty requires review. Fewer dips alone do not establish visual quality.

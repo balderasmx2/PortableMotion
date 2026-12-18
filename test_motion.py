@@ -60,3 +60,40 @@ class Extended(unittest.TestCase):
         import numpy as np
         a=np.random.default_rng(22).integers(0,256,(701,1081,3),dtype=np.uint8)
         self.assertTrue(np.array_equal(tiled_mid(a,a,lambda x,y:x),a))
+
+class CompareTests(unittest.TestCase):
+    def test_candidates_require_residual_and_leave_source_untouched(self):
+        rows=[dict(frame=i,cut=False,fast=False,dip=i%6==0,repair=i%6==0 and 0<i<60 and i!=18,ssim=.999,changed_pct=.01,phash_distance=1) for i in range(61)]
+        self.assertEqual(pm.candidate_followup(rows,[18,19]),[18])
+        self.assertEqual(pm.candidate_followup(rows,[19]),[])
+        self.assertFalse(rows[18]['repair'])
+
+    def test_packet_guards(self):
+        from unittest.mock import patch
+        signature=([(0,1)], [[(0,1,'aac')]])
+        for other in [([(1,1)],signature[1]),(signature[0],[[(0,1,'changed')]])]:
+            with patch.object(pm,'packet_signature',side_effect=[signature,other]):
+                self.assertFalse(pm.verify_packets('src','dst')['verified'])
+        with patch.object(pm,'packet_signature',return_value=(signature[0],[])):
+            result=pm.verify_packets('src','dst')
+            self.assertTrue(result['verified'])
+            self.assertIsNone(result['audio_match'])
+
+    def test_compare_policy(self):
+        from unittest.mock import patch
+        import json
+        dispatch=pm.dispatch
+        with tempfile.TemporaryDirectory() as tmp:
+            case=Path(tmp)
+            (case/'data.json').write_text(json.dumps(dict(rows=[],source_id='fixture',meta=dict(fps='24/1'))))
+            (case/'events.jsonl').touch()
+            for verified,eligible,count in [(False,[18],1),(True,[],1),(True,[18],2)]:
+                first=dict(remaining=[18],followup_frames=eligible,packets=dict(verified=verified))
+                second=dict(remaining=[32],extra_frames=[18],packets=dict(verified=True))
+                with patch.object(pm,'dispatch',side_effect=[first,second]) as run:
+                    result=dispatch(case,['render','smooth','flow','compare'])
+                    self.assertEqual(run.call_count,count)
+                    self.assertFalse(result['clearance'])
+                    if count==2:
+                        self.assertEqual(result['introduced'],[32])
+                        self.assertEqual(result['resolved'],[18])
